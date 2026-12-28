@@ -226,6 +226,40 @@ test.describe("core page regression", () => {
 		await expect(playlistDrawer).toHaveAttribute("inert", "");
 	});
 
+	test("floating TOC keeps keyboard focus inside the dialog", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await page.goto("/posts/markdown-tutorial/", {
+			waitUntil: "domcontentloaded",
+		});
+		const trigger = page.locator("#floating-toc-trigger");
+		await trigger
+			.waitFor({ state: "attached", timeout: 5_000 })
+			.catch(() => undefined);
+		test.skip(
+			(await trigger.count()) === 0,
+			"floating TOC is disabled by the site configuration",
+		);
+		await expect(trigger).toBeVisible();
+		await expect(trigger).toHaveAttribute("aria-expanded", "false");
+		await trigger.focus();
+		await trigger.press("Enter");
+		const panel = page.locator("#floating-toc-panel");
+		await expect(trigger).toHaveAttribute("aria-expanded", "true");
+		await expect(panel).toHaveAttribute("role", "dialog");
+		await expect(panel).toHaveAttribute("aria-hidden", "false");
+		await expect(panel).not.toHaveAttribute("inert", "");
+		await expect(panel.locator("button").first()).toBeFocused();
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Shift+Tab");
+		await expect(panel.locator("button").first()).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(panel).toBeHidden();
+		await expect(trigger).toHaveAttribute("aria-expanded", "false");
+		await expect(trigger).toBeFocused();
+	});
+
 	test("theme switch persists across a reload", async ({ page }) => {
 		await page.goto("/", { waitUntil: "domcontentloaded" });
 		await page.evaluate(() => localStorage.removeItem("theme"));
@@ -326,6 +360,23 @@ test.describe("core page regression", () => {
 			await expect(menu).toHaveAttribute("aria-expanded", "false");
 			await expect(menu).toBeFocused();
 		}
+		const toc = page.locator("#mobile-toc-switch");
+		await expect(toc).toBeVisible();
+		await expect(toc).toHaveAttribute("aria-expanded", "false");
+		await toc.focus();
+		await page.keyboard.press("Enter");
+		const tocPanel = page.locator("#mobile-toc-panel");
+		await expect(toc).toHaveAttribute("aria-expanded", "true");
+		await expect(tocPanel).toHaveAttribute("role", "dialog");
+		await expect(tocPanel).toHaveAttribute("aria-hidden", "false");
+		await expect(tocPanel.locator("button").first()).toBeFocused();
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Shift+Tab");
+		await expect(tocPanel.locator("button").first()).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(tocPanel).toBeHidden();
+		await expect(toc).toHaveAttribute("aria-expanded", "false");
+		await expect(toc).toBeFocused();
 		const settings = page.locator("#display-settings-switch");
 		await expect(settings).toHaveAttribute("aria-expanded", "false");
 		await settings.focus();

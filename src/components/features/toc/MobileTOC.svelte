@@ -1,6 +1,6 @@
 <script lang="ts">
 import Icon from "@components/atoms/Icon/LocalIcon.svelte";
-import { onMount } from "svelte";
+import { onMount, tick } from "svelte";
 
 import I18nKey from "../../../i18n/i18nKey";
 import { i18n } from "../../../i18n/translation";
@@ -20,6 +20,7 @@ let tocItems: TOCItem[] = $state([]);
 let postItems: PostItem[] = $state([]);
 let activeId = $state("");
 let isHomePage = $state(false);
+let isPanelOpen = $state(false);
 
 let observer: IntersectionObserver | undefined;
 let swupListenersRegistered = $state(false);
@@ -41,11 +42,49 @@ const getSwup = (): { hooks: SwupHooks } | undefined =>
 	).swup;
 
 const togglePanel = async () => {
-	await panelManager.togglePanel("mobile-toc-panel");
+	isPanelOpen = await panelManager.togglePanel("mobile-toc-panel");
+	if (isPanelOpen) {
+		await tick();
+		focusFirstPanelControl();
+	}
 };
 
 const setPanelVisibility = async (show: boolean): Promise<void> => {
-	await panelManager.togglePanel("mobile-toc-panel", show);
+	isPanelOpen = await panelManager.togglePanel("mobile-toc-panel", show);
+};
+
+const focusFirstPanelControl = () => {
+	document
+		.querySelector<HTMLElement>(
+			"#mobile-toc-panel button:not([disabled]), #mobile-toc-panel a[href]",
+		)
+		?.focus();
+};
+
+const handlePanelKeydown = (event: KeyboardEvent) => {
+	if (event.key === "Escape") {
+		event.preventDefault();
+		void setPanelVisibility(false).then(() =>
+			document.getElementById("mobile-toc-switch")?.focus(),
+		);
+		return;
+	}
+	if (event.key !== "Tab") return;
+	const focusable = Array.from(
+		document.querySelectorAll<HTMLElement>(
+			"#mobile-toc-panel button:not([disabled]), #mobile-toc-panel a[href]",
+		),
+	);
+	if (focusable.length === 0) return;
+	const first = focusable[0];
+	const last = focusable[focusable.length - 1];
+	if (event.shiftKey && document.activeElement === first) {
+		event.preventDefault();
+		last.focus();
+	} else if (!event.shiftKey && document.activeElement === last) {
+		event.preventDefault();
+		first.focus();
+	}
 };
 
 const scrollToHeading = (id: string) => {
@@ -170,6 +209,15 @@ onMount(() => {
 	window.addEventListener("scroll", updateActiveHeading, {
 		passive: true,
 	});
+	const panelClosedHandler = (event: Event) => {
+		if (
+			(event as CustomEvent<{ id?: string }>).detail?.id !== "mobile-toc-panel"
+		)
+			return;
+		isPanelOpen = false;
+		document.getElementById("mobile-toc-switch")?.focus();
+	};
+	document.addEventListener("tsukimi:panel-closed", panelClosedHandler);
 
 	return () => {
 		if (initTimer) {
@@ -177,6 +225,7 @@ onMount(() => {
 		}
 		observer?.disconnect();
 		window.removeEventListener("scroll", updateActiveHeading);
+		document.removeEventListener("tsukimi:panel-closed", panelClosedHandler);
 
 		const swup = getSwup();
 		if (swup && swupPageViewHandler) {
@@ -228,7 +277,9 @@ const getActivePadding = (level: number): string => {
 
 <button
 	onclick={togglePanel}
-	aria-label="Table of Contents"
+	aria-label={i18n(I18nKey.tableOfContents)}
+	aria-controls="mobile-toc-panel"
+	aria-expanded={isPanelOpen}
 	id="mobile-toc-switch"
 	class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90 lg:!hidden theme-switch-btn"
 >
@@ -238,16 +289,21 @@ const getActivePadding = (level: number): string => {
 <div
 	id="mobile-toc-panel"
 	class="float-panel float-panel-closed mobile-toc-panel absolute md:w-[20rem] w-[calc(100vw-2rem)] top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-4"
+	role="dialog"
+	aria-labelledby="mobile-toc-title"
+	aria-hidden={!isPanelOpen}
+	inert={!isPanelOpen}
+	onkeydown={handlePanelKeydown}
 >
 	<div class="flex items-center justify-between mb-4">
-		<h3 class="text-lg font-bold text-[var(--primary)]">
+		<h3 id="mobile-toc-title" class="text-lg font-bold text-[var(--primary)]">
 			{isHomePage
 				? i18n(I18nKey.postList)
 				: i18n(I18nKey.tableOfContents)}
 		</h3>
 		<button
 			onclick={togglePanel}
-			aria-label="Close TOC"
+			aria-label={i18n(I18nKey.announcementClose)}
 			class="btn-plain rounded-lg h-8 w-8 active:scale-90 theme-switch-btn"
 		>
 			<Icon icon="material-symbols:close" class="text-[1rem]" />

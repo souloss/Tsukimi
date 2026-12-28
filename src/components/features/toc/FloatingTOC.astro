@@ -22,19 +22,29 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 >
 	<FloatingButton
 		id="floating-toc-btn"
+		buttonId="floating-toc-trigger"
 		icon="material-symbols:format-list-bulleted-rounded"
 		ariaLabel={i18n(I18nKey.tableOfContents)}
+		ariaControls="floating-toc-panel"
+		ariaExpanded={false}
 		onclick="window.toggleFloatingTOC()"
 		class="hide"
 	/>
-	<div id="floating-toc-panel" class="floating-toc-panel">
+	<div
+		id="floating-toc-panel"
+		class="floating-toc-panel"
+		role="dialog"
+		aria-labelledby="floating-toc-title"
+		aria-hidden="true"
+		inert
+	>
 		<div class="floating-toc-header">
-			<h3 class="text-lg font-bold text-(--primary)">
+			<h3 id="floating-toc-title" class="text-lg font-bold text-(--primary)">
 				{i18n(I18nKey.tableOfContents)}
 			</h3>
 			<button
 				onclick="window.toggleFloatingTOC()"
-				aria-label="Close TOC"
+				aria-label={i18n(I18nKey.announcementClose)}
 				class="btn-plain rounded-lg h-8 w-8 active:scale-90"
 			>
 				<Icon name="material-symbols:close" class="text-lg" />
@@ -195,6 +205,7 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 
 	interface FloatingTOCState {
 		btn: HTMLElement | null;
+		trigger: HTMLButtonElement | null;
 		panel: HTMLElement | null;
 		content: HTMLElement | null;
 		wrapper: HTMLElement | null;
@@ -210,6 +221,7 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 		constructor() {
 			this.state = {
 				btn: document.getElementById("floating-toc-btn"),
+				trigger: document.getElementById("floating-toc-trigger") as HTMLButtonElement | null,
 				panel: document.getElementById("floating-toc-panel"),
 				content: document.getElementById("floating-toc-content"),
 				wrapper: document.querySelector(".floating-toc-wrapper"),
@@ -341,12 +353,7 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 		}
 
 		bindEvents() {
-			const { btn, content, wrapper } = this.state;
-
-			btn?.addEventListener("click", (e) => {
-				e.stopPropagation();
-				this.toggle();
-			});
+			const { content, wrapper, panel } = this.state;
 
 			document.addEventListener("click", (e) => {
 				if (this.state.isOpen && !wrapper?.contains(e.target as Node)) {
@@ -368,9 +375,33 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 
 			document.addEventListener("keydown", (e) => {
 				if (e.key === "Escape" && this.state.isOpen) {
+					e.preventDefault();
 					this.close();
 				}
 			});
+
+			panel?.addEventListener("keydown", (event) => {
+				if (event.key !== "Tab" || !this.state.isOpen) return;
+				const focusable = this.getFocusable();
+				if (focusable.length === 0) return;
+				const first = focusable[0];
+				const last = focusable[focusable.length - 1];
+				if (event.shiftKey && document.activeElement === first) {
+					event.preventDefault();
+					last.focus();
+				} else if (!event.shiftKey && document.activeElement === last) {
+					event.preventDefault();
+					first.focus();
+				}
+			});
+		}
+
+		getFocusable() {
+			return Array.from(
+				this.state.panel?.querySelectorAll<HTMLElement>(
+					"a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])",
+				) ?? [],
+			);
 		}
 
 		toggle() {
@@ -380,15 +411,23 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 		open() {
 			this.state.isOpen = true;
 			this.state.panel?.classList.add("show");
+			this.state.panel?.setAttribute("aria-hidden", "false");
+			this.state.panel?.removeAttribute("inert");
 			this.state.btn?.classList.add("active");
 			this.state.wrapper?.classList.add("active");
+			this.state.trigger?.setAttribute("aria-expanded", "true");
+			requestAnimationFrame(() => this.getFocusable()[0]?.focus());
 		}
 
 		close() {
 			this.state.isOpen = false;
 			this.state.panel?.classList.remove("show");
+			this.state.panel?.setAttribute("aria-hidden", "true");
+			this.state.panel?.setAttribute("inert", "");
 			this.state.btn?.classList.remove("active");
 			this.state.wrapper?.classList.remove("active");
+			this.state.trigger?.setAttribute("aria-expanded", "false");
+			this.state.trigger?.focus();
 		}
 
 		reinit() {
@@ -397,6 +436,7 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 			}
 			this.close();
 			this.state.btn = document.getElementById("floating-toc-btn");
+			this.state.trigger = document.getElementById("floating-toc-trigger") as HTMLButtonElement | null;
 			this.state.panel = document.getElementById("floating-toc-panel");
 			this.state.content = document.getElementById(
 				"floating-toc-content",
@@ -410,17 +450,29 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 	}
 
 	window.toggleFloatingTOC = function () {
+		if (floatingTOCInstance) {
+			floatingTOCInstance.toggle();
+			return;
+		}
 		const panel = document.getElementById("floating-toc-panel");
 		const btn = document.getElementById("floating-toc-btn");
+		const trigger = document.getElementById("floating-toc-trigger");
 		if (!panel) return;
 
 		const isHidden = !panel.classList.contains("show");
 		if (isHidden) {
 			panel.classList.add("show");
+			panel.setAttribute("aria-hidden", "false");
+			panel.removeAttribute("inert");
 			btn?.classList.add("active");
+			trigger?.setAttribute("aria-expanded", "true");
 		} else {
 			panel.classList.remove("show");
+			panel.setAttribute("aria-hidden", "true");
+			panel.setAttribute("inert", "");
 			btn?.classList.remove("active");
+			trigger?.setAttribute("aria-expanded", "false");
+			(trigger as HTMLButtonElement | null)?.focus();
 		}
 	};
 
