@@ -47,6 +47,8 @@ const normalizeToArray = (images: string | string[]): string[] =>
 
 const desktopImages = normalizeToArray(bannerImages.desktop).filter(Boolean);
 const mobileImages = normalizeToArray(bannerImages.mobile).filter(Boolean);
+const eagerBannerImages =
+	backgroundWallpaperConfig.mode?.defaultMode === "banner";
 
 const isCarouselEnabled =
 	siteConfig.banner.carousel?.enable &&
@@ -83,9 +85,34 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 <div
 	id="wallpaper-wrapper"
 	data-wallpaper-layer="banner"
+	aria-hidden={!eagerBannerImages}
 	class={`absolute z-10 w-full transition duration-700 overflow-hidden ${mobileNonHomeBannerClass}`}
-	style={`top: -${BANNER_HEIGHT_EXTEND}vh`}
+	style={`display: ${eagerBannerImages ? "block" : "none"}; top: -${BANNER_HEIGHT_EXTEND}vh`}
 >
+	{backgroundWallpaperConfig.mode?.switchable !== false && (
+		<script is:inline define:vars={{ defaultMode: backgroundWallpaperConfig.mode?.defaultMode ?? "banner" }}>
+			const mode = localStorage.getItem("wallpaperMode") || defaultMode;
+			const wrapper = document.currentScript.parentElement;
+			wrapper.style.display =
+				mode === "banner" ? "block" : "none";
+			wrapper.setAttribute("aria-hidden", String(mode !== "banner"));
+			if (mode === "banner") {
+				const activeSlot = wrapper.querySelector(window.matchMedia("(min-width: 768px)").matches ? ".banner-image-slot-desktop" : ".banner-image-slot-mobile");
+				const activeSource = activeSlot?.querySelector("source[data-srcset]");
+				if (activeSource) {
+					activeSource.srcset = activeSource.dataset.srcset;
+					activeSource.removeAttribute("data-srcset");
+				}
+				const activeImage = activeSlot?.querySelector("img[data-src]");
+				if (activeImage) {
+					activeImage.src = activeImage.dataset.src;
+					activeImage.loading = "eager";
+					activeImage.fetchPriority = "high";
+					activeImage.removeAttribute("data-src");
+				}
+			}
+		</script>
+	)}
 	{isCarouselEnabled ? (
 		/* 轮播图模式：Ken Burns + Crossfade */
 		<div
@@ -106,8 +133,9 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 						position={backgroundWallpaperConfig.banner?.position}
 						widths={[640, 1024, 1536]}
 						sizes="100vw"
-						loading="eager"
-						fetchpriority="high"
+						loading={eagerBannerImages ? "eager" : "lazy"}
+						fetchpriority={eagerBannerImages ? "high" : undefined}
+						defer={!eagerBannerImages}
 					/>
 				)}
 			</div>
@@ -120,8 +148,9 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 						position={backgroundWallpaperConfig.banner?.position}
 						widths={[640, 1024, 1536]}
 						sizes="100vw"
-						loading="eager"
-						fetchpriority="high"
+						loading={eagerBannerImages ? "eager" : "lazy"}
+						fetchpriority={eagerBannerImages ? "high" : undefined}
+						defer={!eagerBannerImages}
 					/>
 				</template>
 			))}
@@ -136,8 +165,9 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 						position={backgroundWallpaperConfig.banner?.position}
 						widths={[1024, 1536, 2048, 2560]}
 						sizes="100vw"
-						loading="eager"
-						fetchpriority="high"
+						loading={eagerBannerImages ? "eager" : "lazy"}
+						fetchpriority={eagerBannerImages ? "high" : undefined}
+						defer={!eagerBannerImages}
 					/>
 				)}
 			</div>
@@ -151,8 +181,9 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 						position={backgroundWallpaperConfig.banner?.position}
 						widths={[1024, 1536, 2048, 2560]}
 						sizes="100vw"
-						loading="eager"
-						fetchpriority="high"
+						loading={eagerBannerImages ? "eager" : "lazy"}
+						fetchpriority={eagerBannerImages ? "high" : undefined}
+						defer={!eagerBannerImages}
 					/>
 				</template>
 			))}
@@ -166,6 +197,7 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 					desktopImages: bannerImages.desktop,
 					mobileImages: bannerImages.mobile,
 					position: backgroundWallpaperConfig.banner?.position,
+					eager: eagerBannerImages,
 				}}
 			>
 				(function () {
@@ -207,9 +239,10 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 						: "Mobile banner image of the blog";
 					img.className =
 						"object-cover h-full w-full transition duration-700 opacity-100";
-					img.src = src;
-					img.loading = "eager";
-					img.fetchPriority = "high";
+					if (eager) img.src = src;
+					else img.dataset.src = src;
+					img.loading = eager ? "eager" : "lazy";
+					img.fetchPriority = eager ? "high" : "auto";
 					img.dataset.position = position;
 					container.appendChild(img);
 				})();
@@ -233,11 +266,18 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 	<!-- 轮播脚本：随机起始 + 帧收集 + Ken Burns + Crossfade + 触摸/鼠标事件 -->
 	{isCarouselEnabled && (
 		<script is:inline data-swup-ignore-script>
-				(function initBannerCarousel() {
+				(function setupBannerCarousel() {
+					function initBannerCarousel() {
 					var container = document.getElementById('banner-carousel');
 					if (!container) return;
 					var mode = document.documentElement.dataset.wallpaperMode;
-					if (mode !== 'banner' && mode !== 'overlay') return;
+					if (mode !== 'banner' && mode !== 'overlay') {
+						if (window.__bannerCarouselCleanup) {
+							window.__bannerCarouselCleanup();
+							window.__bannerCarouselCleanup = null;
+						}
+						return;
+					}
 
 				var mobileCount = parseInt(container.dataset.mobileCount || '0', 10);
 				var desktopCount = parseInt(container.dataset.desktopCount || '0', 10);
@@ -306,6 +346,18 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 						var frames = window.__bannerCarouselFrames[slots[i][0]] || [];
 						var index = window.__bannerCarouselIndex[slots[i][1]] || 0;
 						slot.innerHTML = frames[index] || frames[0] || '';
+						var source = slot.querySelector('source[data-srcset]');
+						if (source) {
+							source.srcset = source.dataset.srcset;
+							source.removeAttribute('data-srcset');
+						}
+						var image = slot.querySelector('img[data-src]');
+						if (image) {
+							image.src = image.dataset.src;
+							image.loading = 'eager';
+							image.fetchPriority = 'high';
+							image.removeAttribute('data-src');
+						}
 					}
 				}
 
@@ -610,7 +662,12 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 					container.removeEventListener('mouseleave', onMouseLeave);
 					isCrossfading = { mobile: false, desktop: false };
 				};
-			})();
+					}
+
+					window.__bannerCarouselInit = initBannerCarousel;
+					window.addEventListener("wallpaper-mode-change", initBannerCarousel);
+					initBannerCarousel();
+				})();
 		</script>
 	)}
 

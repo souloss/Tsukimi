@@ -28,47 +28,67 @@ html:not([data-wallpaper-mode="none"]) #canvas_sakura {
 	display: none;
 }
 
-html[data-texture-preset="starlight"] #texture-canvas {
+html[data-texture-preset="starlight"] #texture-canvas,
+.texture-sample[data-texture-preset="starlight"] {
 	background-image:
 		radial-gradient(circle at 18% 24%, color-mix(in srgb, var(--primary) 96%, transparent) 0 1.8px, transparent 3px),
 		radial-gradient(circle at 78% 68%, color-mix(in srgb, var(--secondary) 92%, transparent) 0 2.8px, transparent 4px),
 		radial-gradient(circle at 58% 12%, color-mix(in srgb, var(--tertiary) 88%, transparent) 0 1.8px, transparent 3px);
 	background-size: 140px 140px, 180px 180px, 220px 220px;
+}
+
+html[data-texture-preset="starlight"] #texture-canvas {
 	animation: texture-drift 18s ease-in-out infinite alternate;
 }
 
-html[data-texture-preset="cyber-dots"] #texture-canvas {
+html[data-texture-preset="cyber-dots"] #texture-canvas,
+.texture-sample[data-texture-preset="cyber-dots"] {
 	background-image: radial-gradient(
 		color-mix(in srgb, var(--primary) 78%, transparent) 1.45px,
 		transparent 1.8px
 	);
 	background-size: 24px 24px;
+}
+
+html[data-texture-preset="cyber-dots"] #texture-canvas {
 	animation: texture-grid 20s linear infinite;
 }
 
-html[data-texture-preset="topography"] #texture-canvas {
+html[data-texture-preset="topography"] #texture-canvas,
+.texture-sample[data-texture-preset="topography"] {
 	background-image:
 		repeating-radial-gradient(ellipse at 20% 30%, transparent 0 24px, color-mix(in srgb, var(--secondary) 72%, transparent) 25px 28px, transparent 29px 50px),
 		repeating-radial-gradient(ellipse at 80% 70%, transparent 0 34px, color-mix(in srgb, var(--tertiary) 64%, transparent) 35px 38px, transparent 39px 72px);
 	background-size: 420px 320px, 560px 420px;
+}
+
+html[data-texture-preset="topography"] #texture-canvas {
 	animation: texture-drift 22s linear infinite;
 }
 
-html[data-texture-preset="geometric"] #texture-canvas {
+html[data-texture-preset="geometric"] #texture-canvas,
+.texture-sample[data-texture-preset="geometric"] {
 	background-image:
 		linear-gradient(135deg, color-mix(in srgb, var(--primary) 68%, transparent) 25%, transparent 25%),
 		linear-gradient(315deg, color-mix(in srgb, var(--tertiary) 62%, transparent) 25%, transparent 25%);
 	background-position: 0 0, 24px 24px;
 	background-size: 48px 48px;
+}
+
+html[data-texture-preset="geometric"] #texture-canvas {
 	animation: texture-grid 16s linear infinite;
 }
 
-html[data-texture-preset="sakura"] #texture-canvas {
+html[data-texture-preset="sakura"] #texture-canvas,
+.texture-sample[data-texture-preset="sakura"] {
 	background-image:
 		radial-gradient(ellipse 5px 9px at 18% 20%, color-mix(in srgb, var(--primary) 84%, transparent) 0 55%, transparent 60%),
 		radial-gradient(ellipse 4px 7px at 74% 62%, color-mix(in srgb, var(--tertiary) 76%, transparent) 0 55%, transparent 60%),
 		radial-gradient(ellipse 3px 6px at 42% 82%, color-mix(in srgb, var(--secondary) 72%, transparent) 0 55%, transparent 60%);
 	background-size: 180px 180px, 220px 220px, 260px 260px;
+}
+
+html[data-texture-preset="sakura"] #texture-canvas {
 	animation: texture-fall 20s linear infinite;
 }
 

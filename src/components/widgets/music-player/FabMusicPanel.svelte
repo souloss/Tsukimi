@@ -1,72 +1,7 @@
 <script lang="ts">
-import { onDestroy, onMount } from "svelte";
-
-import type { MusicPlayerState } from "@/stores/musicPlayerStore";
-import { musicPlayerStore } from "@/stores/musicPlayerStore";
-import Key from "../../../i18n/i18nKey";
-import { i18n } from "../../../i18n/translation";
-
-import SidebarControls from "../music-sidebar/components/SidebarControls.svelte";
-import SidebarCover from "../music-sidebar/components/SidebarCover.svelte";
-import SidebarPlaylist from "../music-sidebar/components/SidebarPlaylist.svelte";
-import SidebarProgress from "../music-sidebar/components/SidebarProgress.svelte";
-import SidebarTrackInfo from "../music-sidebar/components/SidebarTrackInfo.svelte";
-
-let state: MusicPlayerState = $state(musicPlayerStore.getState());
-let showPlaylist = $state(false);
-
-function handleStateUpdate(event: Event) {
-	const custom = event as CustomEvent<MusicPlayerState>;
-	if (custom.detail) {
-		state = custom.detail;
-	}
-}
-
-onMount(() => {
-	window.addEventListener("music-sidebar:state", handleStateUpdate);
-});
-
-onDestroy(() => {
-	if (typeof window !== "undefined") {
-		window.removeEventListener("music-sidebar:state", handleStateUpdate);
-	}
-});
-
-function togglePlay() {
-	musicPlayerStore.toggle();
-}
-
-function prev() {
-	musicPlayerStore.prev();
-}
-
-function next() {
-	musicPlayerStore.next();
-}
-
-function toggleMode() {
-	musicPlayerStore.toggleMode();
-}
-
-function togglePlaylistView() {
-	showPlaylist = !showPlaylist;
-}
-
-function playIndex(index: number) {
-	musicPlayerStore.playIndex(index);
-}
-
-function seek(time: number) {
-	musicPlayerStore.seek(time);
-}
-
-function toggleMute() {
-	musicPlayerStore.toggleMute();
-}
-
-function setVolume(volume: number) {
-	musicPlayerStore.setVolume(volume);
-}
+import SidebarMusicClient from "@components/widgets/music-sidebar/SidebarMusicClient.svelte";
+import Key from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
 </script>
 
 <div
@@ -75,48 +10,7 @@ function setVolume(volume: number) {
 	role="region"
 	aria-label={i18n(Key.musicPlayer)}
 >
-	<div class="fab-music-header">
-		<SidebarCover
-			currentSong={state.currentSong}
-			isPlaying={state.isPlaying}
-			isLoading={state.isLoading}
-		/>
-		<SidebarTrackInfo
-			currentSong={state.currentSong}
-			currentTime={state.currentTime}
-			duration={state.duration}
-			volume={state.volume}
-			isMuted={state.isMuted}
-			onToggleMute={toggleMute}
-			onSetVolume={setVolume}
-		/>
-	</div>
-
-	<SidebarProgress
-		currentTime={state.currentTime}
-		duration={state.duration}
-		onSeek={seek}
-	/>
-
-	<SidebarControls
-		isPlaying={state.isPlaying}
-		isShuffled={state.isShuffled}
-		repeatMode={state.isRepeating}
-		onToggleMode={toggleMode}
-		onPrev={prev}
-		onNext={next}
-		onTogglePlay={togglePlay}
-		onTogglePlaylist={togglePlaylistView}
-	/>
-
-	<SidebarPlaylist
-		playlist={state.playlist}
-		currentIndex={state.currentIndex}
-		isPlaying={state.isPlaying}
-		show={showPlaylist}
-		onClose={togglePlaylistView}
-		onPlaySong={playIndex}
-	/>
+	<SidebarMusicClient floating />
 </div>
 
 <style>
@@ -130,13 +24,6 @@ function setVolume(volume: number) {
 
 	:global(.dark) .fab-music-panel {
 		box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
-	}
-
-	.fab-music-header {
-		display: flex;
-		align-items: center;
-		gap: 0.8rem;
-		margin-bottom: 0.75rem;
 	}
 
 	@media (max-width: 640px) {

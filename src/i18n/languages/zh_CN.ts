@@ -474,6 +474,9 @@ export const zh_CN: Translation = {
 	// 设置面板
 	[Key.settings]: "设置",
 	[Key.settingsTitle]: "显示设置",
+	[Key.settingsClose]: "关闭",
+	[Key.settingsInterface]: "界面",
+	[Key.settingsReset]: "恢复默认",
 	[Key.settingsTheme]: "主题",
 	[Key.settingsWallpaper]: "壁纸",
 	[Key.settingsEffects]: "特效",

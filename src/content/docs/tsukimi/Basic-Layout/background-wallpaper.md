@@ -19,20 +19,22 @@ copyright:
 
 ## 基本配置
 
-```typescript title="src/config/backgroundWallpaper.ts"
-export const backgroundWallpaperConfig: BackgroundWallpaperConfig = {
-    defaultMode: WALLPAPER_BANNER,  // 默认壁纸模式
-    switchable: true,               // 是否允许用户切换壁纸模式
-    showModeSwitch: {
-        enable: true,
-        visibility: "desktop",  // "off" | "mobile" | "desktop" | "both"
+首次访问时默认隐藏壁纸。打开顶部导航栏的「主题外观」→「壁纸」，选择横幅、全屏或叠加模式。切换后，浏览器会记住选择。
+
+```typescript title="src/overrides/backgroundWallpaper.ts"
+export default {
+    mode: {
+        defaultMode: "none",
+        switchable: true,
+        showModeSwitch: {
+            enable: true,
+            visibility: "both",
+        },
     },
-    src: { ... },                   // 壁纸图片源（支持桌面端/移动端分别设置）
-    banner: { ... },                // Banner 模式配置
-    fullscreen: { ... },            // Fullscreen 模式配置
-    overlay: { ... },               // Overlay 模式配置
 };
 ```
+
+`"none"` 就是「隐藏壁纸」（Hide Wallpaper）。空字符串不是有效的模式。省略覆盖配置中的 `defaultMode` 会沿用主题默认值。将 `switchable` 设为 `false` 会锁定默认模式并隐藏选择器。
 
 ## 配置项说明
 
@@ -40,10 +42,10 @@ export const backgroundWallpaperConfig: BackgroundWallpaperConfig = {
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `defaultMode` | `WALLPAPER_MODE` | 默认壁纸模式，使用常量值 |
-| `switchable` | `boolean` | 是否允许用户通过控制面板切换壁纸模式 |
-| `showModeSwitch` | `object` | 模式切换按钮显示设置 |
-| `src` | `string \| string[] \| {desktop?, mobile?}` | 壁纸图片源 |
+| `mode.defaultMode` | `WALLPAPER_MODE` | 默认壁纸模式，使用常量值 |
+| `mode.switchable` | `boolean` | 是否允许用户通过控制面板切换壁纸模式 |
+| `mode.showModeSwitch` | `object` | 模式切换按钮显示设置 |
+| `banner.src`、`fullscreen.src`、`overlay.src` | `string \| string[] \| {desktop?, mobile?}` | 各模式的图片源 |
 
 ### showModeSwitch 配置
 
@@ -56,7 +58,7 @@ export const backgroundWallpaperConfig: BackgroundWallpaperConfig = {
 
 ### 1. Banner 模式（横幅模式）
 
-Banner 模式是默认模式，在页面顶部显示横幅区域。
+Banner 模式在页面顶部显示横幅区域。
 
 ```typescript
 banner: {
@@ -156,7 +158,7 @@ Overlay 模式特有配置：
 
 ### 4. None 模式（无壁纸模式）
 
-None 模式禁用所有背景壁纸，使用纯颜色背景（主题色）。
+None 模式隐藏背景图片，仍可按站点配置使用背景纹理和樱花特效。
 
 ## 共享配置 (common)
 

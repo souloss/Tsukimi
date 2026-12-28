@@ -40,11 +40,18 @@ const {
 		stickyNavbar,
 	}}
 >
+	const validWallpaperModes = ["banner", "fullscreen", "overlay", "none"];
+	function resolveWallpaperMode() {
+		const storedMode = localStorage.getItem("wallpaperMode");
+		if (wallpaperSwitchable && validWallpaperModes.includes(storedMode)) {
+			return storedMode;
+		}
+	if (storedMode) localStorage.removeItem("wallpaperMode");
+		return defaultWallpaperMode;
+	}
 	// 立即执行，在页面渲染前应用壁纸模式和布局模式，避免闪烁
 	(function () {
-			const wallpaperMode = wallpaperSwitchable
-				? localStorage.getItem("wallpaperMode") || defaultWallpaperMode
-				: defaultWallpaperMode;
+		const wallpaperMode = resolveWallpaperMode();
 		const body = document.body;
 
 		// 立即应用 body 类，确保首次渲染就是正确的状态
@@ -160,9 +167,7 @@ const {
 
 	// 根据壁纸模式动态设置 banner 和全屏壁纸的显示
 	function applyWallpaperMode() {
-		const wallpaperMode = wallpaperSwitchable
-			? localStorage.getItem("wallpaperMode") || defaultWallpaperMode
-			: defaultWallpaperMode;
+		const wallpaperMode = resolveWallpaperMode();
 		const bannerWrapper = document.getElementById("wallpaper-wrapper");
 		const fullscreenWallpaper = document.querySelector(
 			"[data-fullscreen-wallpaper]",
@@ -179,6 +184,28 @@ const {
 			if (!element) return;
 			element.style.display = visible ? "block" : "none";
 			element.setAttribute("aria-hidden", String(!visible));
+			if (!visible) return;
+			let mediaRoot = element;
+			if (element.dataset.wallpaperLayer === "banner") {
+				const type = window.matchMedia("(min-width: 768px)").matches
+					? "desktop"
+					: "mobile";
+				mediaRoot = element.querySelector(`.banner-image-slot-${type}`) || element;
+			} else if (element.dataset.wallpaperLayer === "fullscreen") {
+				mediaRoot = element.querySelector("#wallpaper-single-container") || element.querySelector('[data-carousel-item="0"]') || element;
+			}
+			const source = mediaRoot.querySelector("source[data-srcset]");
+			if (source) {
+				source.srcset = source.dataset.srcset;
+				source.removeAttribute("data-srcset");
+			}
+			const image = mediaRoot.querySelector("img[data-src]");
+			if (image) {
+				image.src = image.dataset.src;
+				image.loading = "eager";
+				image.fetchPriority = "high";
+				image.removeAttribute("data-src");
+			}
 		};
 
 		// Remove all wallpaper body classes first, then add back only what's needed
@@ -273,6 +300,11 @@ const {
 				}
 				break;
 		}
+		window.dispatchEvent(
+			new CustomEvent("wallpaper-mode-change", {
+				detail: { mode: wallpaperMode },
+			}),
+		);
 	}
 
 	// 监听壁纸模式变化（来自 settings panel）

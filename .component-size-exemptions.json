@@ -1,7 +1,4 @@
 {
-	"src/components/features/settings/DisplaySettings.svelte": {
-		"reason": "Settings panel keeps one reactive state surface to avoid duplicated subscriptions; extraction is tracked with its existing settings utility module."
-	},
 	"src/components/layout/Banner.astro": {
 		"reason": "Banner combines responsive markup, carousel controls, wallpaper integration, and inline transition setup for one layout boundary."
 	},

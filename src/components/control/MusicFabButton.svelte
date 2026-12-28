@@ -1,60 +1,41 @@
 <script lang="ts">
 import Icon from "@components/atoms/Icon/LocalIcon.svelte";
-import { onDestroy, onMount } from "svelte";
-
-import type { MusicPlayerState } from "@/stores/musicPlayerStore";
-import { musicPlayerStore } from "@/stores/musicPlayerStore";
-import Key from "../../i18n/i18nKey";
-import { i18n } from "../../i18n/translation";
-
-let state: MusicPlayerState = $state(musicPlayerStore.getState());
-let unsubscribe: (() => void) | undefined;
-function toggleControlCenter() {
-	musicPlayerStore.toggleExpanded();
-}
+import Key from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { musicPlayerStore as player } from "@/stores/musicPlayerStore";
 
 const currentSongTitle = $derived(
-	state.currentSong?.title || i18n(Key.musicPlayer),
+	$player.currentSong?.title || i18n(Key.musicPlayer),
 );
 const ariaLabel = $derived(
-	state.isExpanded
+	$player.isExpanded
 		? `${i18n(Key.musicPlayerCollapse)}：${currentSongTitle}`
 		: `${i18n(Key.musicPlayer)}：${currentSongTitle}`,
 );
 const statusIcon = $derived(
-	state.isLoading
+	$player.isLoading
 		? "svg-spinners:90-ring-with-bg"
 		: "material-symbols:music-note-rounded",
 );
-
-onMount(() => {
-	unsubscribe = musicPlayerStore.subscribe((nextState) => {
-		state = nextState;
-	});
-});
-
-onDestroy(() => {
-	unsubscribe?.();
-});
 </script>
 
 <button
 	type="button"
-	class:active={state.isExpanded}
-	class:playing={state.isPlaying}
-	class:loading={state.isLoading}
+	class:active={$player.isExpanded}
+	class:playing={$player.isPlaying}
+	class:loading={$player.isLoading}
 	class="music-fab btn-card"
 	aria-label={ariaLabel}
-	aria-expanded={state.isExpanded}
+	aria-expanded={$player.isExpanded}
 	aria-controls="music-player-panel"
 	title={ariaLabel}
-	onclick={toggleControlCenter}
+	onclick={() => player.toggleExpanded()}
 >
 	<span class="music-fab__icon" aria-hidden="true">
 		<Icon icon={statusIcon} />
 	</span>
 
-	{#if state.isPlaying}
+	{#if $player.isPlaying}
 		<span class="music-fab__dot" aria-hidden="true"></span>
 	{/if}
 </button>

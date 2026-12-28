@@ -36,8 +36,9 @@ if (!joinedSource.includes('id="display-settings-switch"') || !joinedSource.incl
 if (!joinedSource.includes('role="dialog"') || !joinedSource.includes('aria-labelledby="display-setting-title"')) {
 	errors.push("theme settings panel must expose a labelled dialog role");
 }
-if (!joinedSource.includes("data-theme-control") || !joinedSource.includes("aria-pressed={")) {
-	errors.push("theme option controls must expose pressed state");
+const choices = await readFile(path.join(projectRoot, "src/components/atoms/selection/ChoiceGroup.svelte"), "utf8");
+if (!choices.includes('type="radio"') || !choices.includes("checked={") || !choices.includes("<legend")) {
+	errors.push("theme choices must expose a labelled native radio group and checked state");
 }
 
 if (errors.length > 0) {

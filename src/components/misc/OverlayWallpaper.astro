@@ -52,6 +52,7 @@ const active = defaultMode === "overlay";
 <div
 	data-overlay-wallpaper
 	data-wallpaper-layer="overlay"
+	aria-hidden={!active}
 	class="pointer-events-none fixed inset-0 h-screen w-screen overflow-hidden transition-[opacity,filter] duration-300"
 	style={`display: ${active ? "block" : "none"}; z-index: ${zIndex}; opacity: var(--wallpaper-opacity, ${opacity}); filter: blur(var(--wallpaper-blur, ${blur}px));`}
 >
@@ -61,13 +62,21 @@ const active = defaultMode === "overlay";
 				const mode = localStorage.getItem('wallpaperMode') || defaultMode;
 				document.currentScript.parentElement.style.display =
 					mode === 'overlay' ? 'block' : 'none';
+				document.currentScript.parentElement.setAttribute('aria-hidden', String(mode !== 'overlay'));
 			})();
 		</script>
 	)}
 	<picture class="absolute inset-0 block h-full w-full">
-		{desktopSrc && <source media="(min-width: 768px)" srcset={desktopSrc} />}
+		{desktopSrc && (
+			<source
+				media="(min-width: 768px)"
+				srcset={active ? desktopSrc : undefined}
+				data-srcset={active ? undefined : desktopSrc}
+			/>
+		)}
 		<img
-			src={mobileSrc || desktopSrc}
+			src={active ? mobileSrc || desktopSrc : undefined}
+			data-src={active ? undefined : mobileSrc || desktopSrc}
 			alt=""
 			class="h-full w-full object-cover"
 			style={`object-position: ${position};`}

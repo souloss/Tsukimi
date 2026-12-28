@@ -14,6 +14,7 @@ const {
 	defaultMode = "banner",
 	wallpaperSwitchable = true,
 } = Astro.props;
+const active = defaultMode === "fullscreen";
 
 // 获取当前设备类型的图片源
 const getImageSources = async () => {
@@ -105,6 +106,7 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 	style={`display: ${defaultMode === "fullscreen" ? "block" : "none"}; z-index: ${zIndex}; opacity: var(--wallpaper-opacity, ${opacity}); transform: translateZ(0); perspective: 1000px;`}
 	data-fullscreen-wallpaper
 	data-wallpaper-layer="fullscreen"
+	aria-hidden={defaultMode !== "fullscreen"}
 >
 	{wallpaperSwitchable && (
 		<script is:inline define:vars={{ defaultMode }}>
@@ -112,6 +114,7 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 				const mode = localStorage.getItem('wallpaperMode') || defaultMode;
 				document.currentScript.parentElement.style.display =
 					mode === 'fullscreen' ? 'block' : 'none';
+				document.currentScript.parentElement.setAttribute('aria-hidden', String(mode !== 'fullscreen'));
 			})();
 		</script>
 	)}
@@ -125,25 +128,25 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 				>
 					<source
 						media="(min-width: 768px)"
-						srcset={index === 0 ? frame.desktop : undefined}
+						srcset={index === 0 && active ? frame.desktop : undefined}
 						data-srcset={frame.desktop}
 					/>
 					<img
-						src={index === 0 ? frame.mobile : undefined}
+						src={index === 0 && active ? frame.mobile : undefined}
 						data-src={frame.mobile}
 						alt={`wallpaper ${index + 1}`}
 						class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000"
 						style={`object-position: ${position}; filter: blur(var(--wallpaper-blur, ${blurAmount}px));`}
 						decoding="async"
-						loading={index === 0 ? "eager" : "lazy"}
-						fetchpriority={index === 0 ? "high" : undefined}
+						loading={index === 0 && active ? "eager" : "lazy"}
+						fetchpriority={index === 0 && active ? "high" : undefined}
 					/>
 				</picture>
 			))}
 		</div>
 	) : (
 		<div id="wallpaper-single-container" class="w-full h-full relative">
-			<script is:inline define:vars={{ desktopImages: imageSources.desktop, mobileImages: imageSources.mobile, position, blurAmount }}>
+			<script is:inline define:vars={{ desktopImages: imageSources.desktop, mobileImages: imageSources.mobile, position, blurAmount, active }}>
 				(function() {
 					const getRandomImage = (images, storageKey) => {
 						if (images.length === 0) {return null;}
@@ -161,6 +164,7 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 					};
 					
 					const container = document.getElementById('wallpaper-single-container');
+					const shouldLoad = (localStorage.getItem('wallpaperMode') || defaultMode) === 'fullscreen';
 					const desktop = window.matchMedia('(min-width: 768px)').matches;
 					const src = getRandomImage(
 						desktop ? desktopImages : mobileImages,
@@ -169,15 +173,21 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 					if (container && src) {
 						container.innerHTML = `
 							<img
-								src="${src}"
+								data-src="${src}"
 								alt="wallpaper"
 								class="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000"
 								style="object-position: ${position}; transform: translateZ(0); backface-visibility: hidden; will-change: opacity; filter: blur(var(--wallpaper-blur, ${blurAmount}px)); opacity: 1;"
 								decoding="async"
-								loading="eager"
-								fetchpriority="high"
+								loading="lazy"
 							/>
 						`;
+						const image = container.querySelector('img');
+						if (image && shouldLoad) {
+							image.src = image.dataset.src;
+							image.loading = 'eager';
+							image.fetchPriority = 'high';
+							image.removeAttribute('data-src');
+						}
 					}
 				})();
 			</script>
@@ -200,7 +210,13 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 			const container = document.querySelector('[data-fullscreen-wallpaper]');
 			if (!container) {return;}
 			const mode = document.documentElement.dataset.wallpaperMode || defaultMode;
-			if (mode !== 'fullscreen') {return;}
+				if (mode !== 'fullscreen') {
+					if (window.__wallpaper_cleanup) {
+						window.__wallpaper_cleanup();
+						window.__wallpaper_cleanup = null;
+					}
+					return;
+				}
 
 			if (window.__wallpaper_cleanup) {
 				window.__wallpaper_cleanup();
@@ -307,5 +323,16 @@ const gradientCSS = `linear-gradient(to top, ${gradientColors.map((c) => `${c.co
 		} else {
 			initFullscreenWallpaperCarousel();
 		}
+		if (window.__tsukimiFullscreenWallpaperModeHandler) {
+			window.removeEventListener(
+				'wallpaper-mode-change',
+				window.__tsukimiFullscreenWallpaperModeHandler,
+			);
+		}
+		window.__tsukimiFullscreenWallpaperModeHandler = initFullscreenWallpaperCarousel;
+		window.addEventListener(
+			'wallpaper-mode-change',
+			window.__tsukimiFullscreenWallpaperModeHandler,
+		);
 	</script>
 )}

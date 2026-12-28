@@ -151,6 +151,25 @@ export function getDefaultMaterialPaletteStyle(): MaterialPaletteStyle {
 		: "tonalSpot";
 }
 
+// The settings grid only paints three swatches per style. Share the source
+// color and skip computing the remaining surface, text and outline roles.
+export function palettePreviews(
+	hue: number,
+	isDark: boolean,
+	spec: MaterialColorSpec,
+) {
+	const source = Hct.from(Number.isFinite(hue) ? hue : 250, 60, 50);
+	return new Map(
+		MATERIAL_PALETTE_STYLES.map((style) => {
+			const scheme = SCHEME_BUILDERS[style](source, isDark, spec);
+			return [
+				style,
+				[scheme.primary, scheme.secondary, scheme.tertiary].map(hexFromArgb),
+			] as const;
+		}),
+	);
+}
+
 export function resolveMaterialColorScheme(
 	hue: number,
 	isDark: boolean,

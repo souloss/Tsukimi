@@ -1,4 +1,4 @@
-import { WALLPAPER_BANNER } from "../constants/constants";
+import { WALLPAPER_NONE } from "../constants/constants";
 import type { BackgroundWallpaperConfig } from "../types/config";
 import { withOverride } from "../utils/config-override";
 
@@ -14,12 +14,12 @@ const defaults: BackgroundWallpaperConfig = {
 	},
 	// 壁纸模式控制
 	mode: {
-		defaultMode: WALLPAPER_BANNER,
+		defaultMode: WALLPAPER_NONE,
 		switchable: true,
 		showModeSwitch: {
 			enable: true,
 			// "off" = 不显示 | "mobile" = 仅在移动端显示 | "desktop" = 仅在桌面端显示 | "both" = 在所有设备上显示
-			visibility: "desktop",
+			visibility: "both",
 		},
 	},
 	// Banner 模式图片资源（行为/文案配置归 siteConfig.banner）

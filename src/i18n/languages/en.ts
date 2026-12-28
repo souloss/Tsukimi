@@ -491,6 +491,9 @@ export const en: Translation = {
 	// Settings Panel
 	[Key.settings]: "Settings",
 	[Key.settingsTitle]: "Display Settings",
+	[Key.settingsClose]: "Close settings",
+	[Key.settingsInterface]: "Interface",
+	[Key.settingsReset]: "Reset",
 	[Key.settingsTheme]: "Theme",
 	[Key.settingsWallpaper]: "Wallpaper",
 	[Key.settingsEffects]: "Effects",

@@ -1,125 +1,79 @@
 <script lang="ts">
-import { onDestroy, onMount } from "svelte";
+import SidebarControls from "@components/widgets/music-sidebar/components/SidebarControls.svelte";
+import SidebarCover from "@components/widgets/music-sidebar/components/SidebarCover.svelte";
+import SidebarPlaylist from "@components/widgets/music-sidebar/components/SidebarPlaylist.svelte";
+import SidebarProgress from "@components/widgets/music-sidebar/components/SidebarProgress.svelte";
+import SidebarTrackInfo from "@components/widgets/music-sidebar/components/SidebarTrackInfo.svelte";
+import { musicPlayerStore as player } from "@/stores/musicPlayerStore";
 
-import type { MusicPlayerState } from "@/stores/musicPlayerStore";
-import { musicPlayerStore } from "@/stores/musicPlayerStore";
-
-import type { Song } from "../music-player/types";
-import SidebarControls from "./components/SidebarControls.svelte";
-import SidebarCover from "./components/SidebarCover.svelte";
-import SidebarPlaylist from "./components/SidebarPlaylist.svelte";
-import SidebarProgress from "./components/SidebarProgress.svelte";
-import SidebarTrackInfo from "./components/SidebarTrackInfo.svelte";
-
-let state: MusicPlayerState = $state(musicPlayerStore.getState());
+let { floating = false }: { floating?: boolean } = $props();
 let showPlaylist = $state(false);
-
-function handleStateUpdate(event: Event) {
-	const custom = event as CustomEvent<MusicPlayerState>;
-	if (custom.detail) {
-		state = custom.detail;
-	}
-}
-
-onMount(() => {
-	window.addEventListener("music-sidebar:state", handleStateUpdate);
-});
-
-onDestroy(() => {
-	if (typeof window !== "undefined") {
-		window.removeEventListener("music-sidebar:state", handleStateUpdate);
-	}
-});
-
-function togglePlay() {
-	musicPlayerStore.toggle();
-}
-
-function prev() {
-	musicPlayerStore.prev();
-}
-
-function next() {
-	musicPlayerStore.next();
-}
-
-function toggleMode() {
-	musicPlayerStore.toggleMode();
-}
-
-function togglePlaylistView() {
-	showPlaylist = !showPlaylist;
-}
-
-function playIndex(index: number) {
-	musicPlayerStore.playIndex(index);
-}
-
-function seek(time: number) {
-	musicPlayerStore.seek(time);
-}
-
-function toggleMute() {
-	musicPlayerStore.toggleMute();
-}
-
-function setVolume(volume: number) {
-	musicPlayerStore.setVolume(volume);
-}
 </script>
 
-<div class="music-sidebar-widget">
-	<div class="flex items-center gap-3 mb-2.5">
+<div class:music-sidebar-widget={!floating}>
+	<div class="track-header" class:floating>
 		<SidebarCover
-			currentSong={state.currentSong}
-			isPlaying={state.isPlaying}
-			isLoading={state.isLoading}
+			currentSong={$player.currentSong}
+			isPlaying={$player.isPlaying}
+			isLoading={$player.isLoading}
 		/>
 		<SidebarTrackInfo
-			currentSong={state.currentSong}
-			currentTime={state.currentTime}
-			duration={state.duration}
-			volume={state.volume}
-			isMuted={state.isMuted}
-			onToggleMute={toggleMute}
-			onSetVolume={setVolume}
+			currentSong={$player.currentSong}
+			currentTime={$player.currentTime}
+			duration={$player.duration}
+			volume={$player.volume}
+			isMuted={$player.isMuted}
+			onToggleMute={() => player.toggleMute()}
+			onSetVolume={value => player.setVolume(value)}
 		/>
 	</div>
 
 	<SidebarProgress
-		currentTime={state.currentTime}
-		duration={state.duration}
-		onSeek={seek}
+		currentTime={$player.currentTime}
+		duration={$player.duration}
+		onSeek={time => player.seek(time)}
 	/>
 
 	<SidebarControls
-		isPlaying={state.isPlaying}
-		isShuffled={state.isShuffled}
-		repeatMode={state.isRepeating}
-		onToggleMode={toggleMode}
-		onPrev={prev}
-		onNext={next}
-		onTogglePlay={togglePlay}
-		onTogglePlaylist={togglePlaylistView}
+		isPlaying={$player.isPlaying}
+		isShuffled={$player.isShuffled}
+		repeatMode={$player.isRepeating}
+		onToggleMode={() => player.toggleMode()}
+		onPrev={() => player.prev()}
+		onNext={() => player.next()}
+		onTogglePlay={() => player.toggle()}
+		onTogglePlaylist={() => showPlaylist = !showPlaylist}
 	/>
 
 	<SidebarPlaylist
-		playlist={state.playlist}
-		currentIndex={state.currentIndex}
-		isPlaying={state.isPlaying}
+		playlist={$player.playlist}
+		currentIndex={$player.currentIndex}
+		isPlaying={$player.isPlaying}
 		show={showPlaylist}
-		onClose={togglePlaylistView}
-		onPlaySong={playIndex}
+		onClose={() => showPlaylist = false}
+		onPlaySong={index => player.playIndex(index)}
 	/>
 </div>
 
 <style>
+	.track-header {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 0.625rem;
+	}
+
+	.track-header.floating {
+		gap: 0.8rem;
+		margin-bottom: 0.75rem;
+	}
+
 	@media (max-width: 520px) {
 		.music-sidebar-widget {
 			min-width: 0;
 		}
 
-		.music-sidebar-widget > :global(div:first-child) {
+		.music-sidebar-widget > .track-header {
 			gap: 0.75rem;
 			margin-bottom: 0.5rem;
 		}

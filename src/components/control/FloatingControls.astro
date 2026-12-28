@@ -30,7 +30,9 @@ const { headings = [] } = Astro.props;
 					]}
 					data-control-key="music"
 				>
-					<MusicFabButton client:idle />
+					<MusicFabButton client:only="svelte">
+						<span slot="fallback" aria-hidden="true" class="block size-[var(--fab-button-size)]"></span>
+					</MusicFabButton>
 				</div>
 			)
 	}

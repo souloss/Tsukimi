@@ -32,6 +32,39 @@ function isHomePage(pathname: string): boolean {
 	return pathname === "/" || pathname === "";
 }
 
+function activateWallpaperMedia(layer: HTMLElement | null): void {
+	if (!layer) return;
+	let container: ParentNode = layer;
+	if (layer.dataset.wallpaperLayer === "banner") {
+		const type = window.matchMedia("(min-width: 768px)").matches
+			? "desktop"
+			: "mobile";
+		container = layer.querySelector(`.banner-image-slot-${type}`) ?? layer;
+	} else if (layer.dataset.wallpaperLayer === "fullscreen") {
+		const activeFrame = Array.from(
+			layer.querySelectorAll<HTMLElement>("[data-carousel-item]"),
+		).find((frame) => Number.parseFloat(frame.style.opacity) > 0.5);
+		container =
+			layer.querySelector("#wallpaper-single-container") ??
+			activeFrame ??
+			layer;
+	}
+	container
+		.querySelectorAll<HTMLSourceElement>("source[data-srcset]")
+		.forEach((source) => {
+			source.srcset = source.dataset.srcset ?? "";
+			source.removeAttribute("data-srcset");
+		});
+	container
+		.querySelectorAll<HTMLImageElement>("img[data-src]")
+		.forEach((image) => {
+			image.src = image.dataset.src ?? "";
+			image.loading = "eager";
+			image.fetchPriority = "high";
+			image.removeAttribute("data-src");
+		});
+}
+
 // Declare global functions
 declare global {
 	interface Window {
@@ -150,6 +183,7 @@ export function resetReduceMotion(): void {
 			"data-reduce-motion",
 			prefersReduced,
 		);
+		notifyThemeSetting("reduceMotion", prefersReduced);
 	}
 }
 
@@ -579,6 +613,13 @@ function ensureWallpaperState(mode: WALLPAPER_MODE) {
 
 function showBannerMode(animate = false) {
 	// Show wallpaper-wrapper and switch to banner mode
+	const overlayWallpaper = document.querySelector(
+		"[data-overlay-wallpaper]",
+	) as HTMLElement | null;
+	if (overlayWallpaper) {
+		overlayWallpaper.style.display = "none";
+		overlayWallpaper.setAttribute("aria-hidden", "true");
+	}
 	const wallpaperWrapper = document.getElementById("wallpaper-wrapper");
 	const fullscreenWallpaper = document.querySelector(
 		"[data-fullscreen-wallpaper]",
@@ -587,6 +628,7 @@ function showBannerMode(animate = false) {
 	// Hide fullscreen wallpaper
 	if (fullscreenWallpaper) {
 		fullscreenWallpaper.style.display = "none";
+		fullscreenWallpaper.setAttribute("aria-hidden", "true");
 	}
 	if (wallpaperWrapper) {
 		// Remove overlay and fullscreen wallpaper mode classes
@@ -605,10 +647,13 @@ function showBannerMode(animate = false) {
 		// On mobile non-homepage, don't show banner; on desktop always show
 		if (isMobile && !isHome) {
 			wallpaperWrapper.style.display = "none";
+			wallpaperWrapper.setAttribute("aria-hidden", "true");
 			wallpaperWrapper.classList.add("mobile-hide-banner");
 		} else {
 			// Homepage or desktop: set display first, then use requestAnimationFrame to ensure rendering
 			wallpaperWrapper.style.display = "block";
+			wallpaperWrapper.setAttribute("aria-hidden", "false");
+			activateWallpaperMedia(wallpaperWrapper);
 			wallpaperWrapper.style.setProperty("display", "block", "important");
 			requestAnimationFrame(() => {
 				wallpaperWrapper.classList.remove("hidden");
@@ -688,10 +733,20 @@ function showFullscreenMode(animate = false) {
 
 	if (fullscreenWallpaper) {
 		fullscreenWallpaper.style.display = "block";
+		fullscreenWallpaper.setAttribute("aria-hidden", "false");
+		activateWallpaperMedia(fullscreenWallpaper);
+	}
+	const overlayWallpaper = document.querySelector(
+		"[data-overlay-wallpaper]",
+	) as HTMLElement | null;
+	if (overlayWallpaper) {
+		overlayWallpaper.style.display = "none";
+		overlayWallpaper.setAttribute("aria-hidden", "true");
 	}
 
 	if (wallpaperWrapper) {
 		wallpaperWrapper.style.display = "none";
+		wallpaperWrapper.setAttribute("aria-hidden", "true");
 		wallpaperWrapper.classList.remove(
 			"wallpaper-overlay",
 			"wallpaper-fullscreen",
@@ -717,6 +772,7 @@ function showOverlayMode() {
 	) as HTMLElement | null;
 	if (fullscreenWallpaper) {
 		fullscreenWallpaper.style.display = "none";
+		fullscreenWallpaper.setAttribute("aria-hidden", "true");
 	}
 
 	const overlayWallpaper = document.querySelector(
@@ -724,11 +780,14 @@ function showOverlayMode() {
 	) as HTMLElement | null;
 	if (overlayWallpaper) {
 		overlayWallpaper.style.display = "block";
+		overlayWallpaper.setAttribute("aria-hidden", "false");
+		activateWallpaperMedia(overlayWallpaper);
 	}
 
 	const wallpaperWrapper = document.getElementById("wallpaper-wrapper");
 	if (wallpaperWrapper) {
 		wallpaperWrapper.style.display = "none";
+		wallpaperWrapper.setAttribute("aria-hidden", "true");
 	}
 
 	// Hide banner homepage text
@@ -753,16 +812,19 @@ function hideAllWallpapers() {
 
 	if (fullscreenWallpaper) {
 		fullscreenWallpaper.style.display = "none";
+		fullscreenWallpaper.setAttribute("aria-hidden", "true");
 	}
 	const overlayWallpaper = document.querySelector(
 		"[data-overlay-wallpaper]",
 	) as HTMLElement | null;
 	if (overlayWallpaper) {
 		overlayWallpaper.style.display = "none";
+		overlayWallpaper.setAttribute("aria-hidden", "true");
 	}
 
 	if (wallpaperWrapper) {
 		wallpaperWrapper.style.display = "none";
+		wallpaperWrapper.setAttribute("aria-hidden", "true");
 		wallpaperWrapper.classList.add("hidden");
 		wallpaperWrapper.classList.add("opacity-0");
 		wallpaperWrapper.classList.remove("wallpaper-overlay");
@@ -773,6 +835,22 @@ function hideAllWallpapers() {
 	const bannerTextOverlay = document.querySelector(".banner-text-overlay");
 	if (bannerTextOverlay) {
 		bannerTextOverlay.classList.add("hidden");
+	}
+
+	// Reset banner-only offsets left behind by a previously active mode.
+	const mainGrid = document.getElementById("main-grid");
+	if (mainGrid) {
+		mainGrid.style.removeProperty("transform");
+		mainGrid.style.removeProperty("transition");
+	}
+	const mainContent = document.querySelector(
+		".w-full.z-30.pointer-events-none",
+	) as HTMLElement | null;
+	if (mainContent) {
+		mainContent.style.removeProperty("position");
+		mainContent.style.removeProperty("z-index");
+		mainContent.style.removeProperty("min-height");
+		mainContent.style.removeProperty("margin-top");
 	}
 
 	// Adjust main content position and transparency
@@ -1061,9 +1139,18 @@ export function getStoredWallpaperMode(): WALLPAPER_MODE {
 		return defaultMode;
 	}
 
-	return (
-		(localStorage.getItem("wallpaperMode") as WALLPAPER_MODE) || defaultMode
-	);
+	const storedMode = localStorage.getItem("wallpaperMode");
+	const validModes: WALLPAPER_MODE[] = [
+		WALLPAPER_BANNER,
+		WALLPAPER_FULLSCREEN,
+		WALLPAPER_OVERLAY,
+		WALLPAPER_NONE,
+	];
+	if (storedMode && validModes.includes(storedMode as WALLPAPER_MODE)) {
+		return storedMode as WALLPAPER_MODE;
+	}
+	if (storedMode) localStorage.removeItem("wallpaperMode");
+	return defaultMode;
 }
 
 // Overlay settings functions

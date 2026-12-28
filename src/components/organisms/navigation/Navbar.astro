@@ -162,12 +162,29 @@ async function loadButtonScript() {
     const menuBtn = document.getElementById("nav-menu-switch");
 	const previousCleanup = (window as any).__tsukimiThemePanelCleanup;
 	previousCleanup?.();
+	// Bind a synchronous fallback before the panel manager module resolves. This
+	// keeps keyboard activation reliable during the first hydration frame.
+	const toggleFallbackPanel = (panelId: string, trigger: HTMLElement | null) => {
+		const panel = document.getElementById(panelId);
+		if (!panel) return;
+		const isOpen = panel.classList.toggle("float-panel-closed") === false;
+		trigger?.setAttribute("aria-expanded", String(isOpen));
+		if (isOpen) {
+			panel.querySelector<HTMLElement>("a[href], button, [tabindex]:not([tabindex='-1'])")?.focus();
+		} else {
+			trigger?.focus();
+		}
+	};
+	if (settingBtn) settingBtn.onclick = () => toggleFallbackPanel("display-setting", settingBtn);
+	if (menuBtn) menuBtn.onclick = () => toggleFallbackPanel("nav-menu-panel", menuBtn);
 
     try {
         const { panelManager } = await import('../../../utils/panel-manager.js');
 
         const focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
-        const getFocusable = () => Array.from(document.querySelectorAll<HTMLElement>(`#display-setting ${focusableSelector}`));
+        const getFocusable = (panel: HTMLElement) => Array.from(panel.querySelectorAll<HTMLElement>(focusableSelector))
+            .filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0
+                && !element.matches('input[type="radio"]:not(:checked)'));
         const focusPanel = () => {
             const panel = document.getElementById("display-setting");
             const first = panel?.querySelector<HTMLElement>("[data-theme-control], button, input");
@@ -192,7 +209,7 @@ async function loadButtonScript() {
                 return;
             }
             if (event.key !== "Tab") return;
-            const focusable = getFocusable();
+            const focusable = getFocusable(panel);
             if (focusable.length === 0) return;
             const first = focusable[0];
             const last = focusable[focusable.length - 1];

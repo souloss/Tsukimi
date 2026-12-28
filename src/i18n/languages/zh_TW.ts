@@ -476,6 +476,9 @@ export const zh_TW: Translation = {
 	// 設定面板
 	[Key.settings]: "設定",
 	[Key.settingsTitle]: "顯示設定",
+	[Key.settingsClose]: "關閉",
+	[Key.settingsInterface]: "介面",
+	[Key.settingsReset]: "恢復預設",
 	[Key.settingsTheme]: "主題",
 	[Key.settingsWallpaper]: "壁紙",
 	[Key.settingsEffects]: "特效",

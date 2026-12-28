@@ -37,7 +37,9 @@ let {
 	selectedId?: string | null;
 } = $props();
 // D3 owns mutable positions; each tick publishes one snapshot for Svelte.
-let simulationNodes: LayoutNode[] = seedNodes(graph.nodes, layout);
+let simulationNodes: LayoutNode[] = untrack(() =>
+	seedNodes(graph.nodes, layout),
+);
 let positions = $state.raw<LayoutNode[]>(
 	simulationNodes.map((node) => ({ ...node })),
 );
@@ -210,18 +212,20 @@ onMount(() => {
 </script>
 
 	<div class:fullscreen={isFullscreen} class="canvas-wrap" bind:this={graphViewport} data-ready={mounted}>
-	<div class="canvas-caption" aria-live="polite"><span><i class:settling />{settling ? "正在整理关系" : "探索知识之间的联系"}</span><span>{visibleIds.size} / {graph.nodes.length} 篇文章</span></div>
+	<div class="canvas-caption" aria-live="polite"><span><i class:settling></i>{settling ? "正在整理关系" : "探索知识之间的联系"}</span><span>{visibleIds.size} / {graph.nodes.length} 篇文章</span></div>
 	<svg bind:this={graphSvg} viewBox={`0 0 ${viewport.view.width} ${viewport.view.height}`} role="group" aria-label="文章知识网络图" aria-describedby="graph-controls-help" tabindex="0" onpointerdown={(event) => viewport.down(event)} onpointermove={viewport.move} onpointerup={viewport.up} onpointercancel={viewport.up} onlostpointercapture={viewport.up} onkeydown={canvasKey}>
 		<g class="graph-world" transform={`translate(${viewport.view.x} ${viewport.view.y}) scale(${viewport.view.scale})`}>
 			<g class="edges" aria-hidden="true">{#each activeEdges as edge (edge.id)}{@const source = nodesById.get(edge.source)}{@const target = nodesById.get(edge.target)}{#if source && target}<line class:reference={edge.kind === "reference"} class:topic={edge.kind !== "reference"} class:highlighted={edge.source === focusId || edge.target === focusId} class:dimmed={Boolean(focusId && edge.source !== focusId && edge.target !== focusId)} x1={source.x} y1={source.y} x2={target.x} y2={target.y} vector-effect="non-scaling-stroke" />{/if}{/each}</g>
 			<g class="nodes">{#each positions as node (node.id)}
 				{@const group = layout.membership.get(node.id)}
-				<a class="node" href={node.url} data-node-id={node.id} data-group={group?.id} class:dimmed={!visibleIds.has(node.id) || Boolean(focusId && !neighbors.has(node.id))} class:selected={selectedId === node.id} transform={`translate(${node.x} ${node.y})`} style:color={group?.color} tabindex={visibleIds.has(node.id) ? 0 : -1} aria-label={`${node.title}，${group?.label}`} aria-hidden={!visibleIds.has(node.id)} style:pointer-events={visibleIds.has(node.id) ? undefined : "none"} onpointerdown={(event) => viewport.down(event, node)} onclick={(event) => nodeClick(event, node)} onkeydown={(event) => nodeKey(event, node)} onpointerenter={(event) => hover(event, node)} onpointermove={(event) => hover(event, node)} onpointerleave={() => { hoveredId = null; tooltip = null; }} onfocus={() => { hoveredId = node.id; }} onblur={() => { hoveredId = null; }}>
-					<circle class="hit-area" r={Math.max(20, node.radius + 9)} />
-					<circle class="node-halo" r={node.radius + 6} />
-					<circle class="node-dot" r={node.radius} />
-					{#if (showLabels && (positions.length < 80 || viewport.view.scale > 1 || node.degree > 3)) || focusId === node.id || selectedId === node.id}<text class="node-label" text-anchor="middle" y={node.radius + 20}>{node.title.length > 20 && focusId !== node.id ? `${node.title.slice(0, 20)}…` : node.title}</text>{/if}
-				</a>
+				<g transform={`translate(${node.x} ${node.y})`}>
+					<a class="node" href={node.url} data-node-id={node.id} data-group={group?.id} class:dimmed={!visibleIds.has(node.id) || Boolean(focusId && !neighbors.has(node.id))} class:selected={selectedId === node.id} style:color={group?.color} tabindex={visibleIds.has(node.id) ? 0 : -1} aria-label={`${node.title}，${group?.label}`} aria-hidden={!visibleIds.has(node.id)} style:pointer-events={visibleIds.has(node.id) ? undefined : "none"} onpointerdown={(event) => viewport.down(event, node)} onclick={(event) => nodeClick(event, node)} onkeydown={(event) => nodeKey(event, node)} onpointerenter={(event) => hover(event, node)} onpointermove={(event) => hover(event, node)} onpointerleave={() => { hoveredId = null; tooltip = null; }} onfocus={() => { hoveredId = node.id; }} onblur={() => { hoveredId = null; }}>
+						<circle class="hit-area" r={Math.max(20, node.radius + 9)} />
+						<circle class="node-halo" r={node.radius + 6} />
+						<circle class="node-dot" r={node.radius} />
+						{#if (showLabels && (positions.length < 80 || viewport.view.scale > 1 || node.degree > 3)) || focusId === node.id || selectedId === node.id}<text class="node-label" text-anchor="middle" y={node.radius + 20}>{node.title.length > 20 && focusId !== node.id ? `${node.title.slice(0, 20)}…` : node.title}</text>{/if}
+					</a>
+				</g>
 			{/each}</g>
 		</g>
 	</svg>

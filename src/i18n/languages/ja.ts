@@ -493,6 +493,9 @@ export const ja: Translation = {
 	// 設定パネル
 	[Key.settings]: "設定",
 	[Key.settingsTitle]: "表示設定",
+	[Key.settingsClose]: "設定を閉じる",
+	[Key.settingsInterface]: "表示",
+	[Key.settingsReset]: "リセット",
 	[Key.settingsTheme]: "テーマ",
 	[Key.settingsWallpaper]: "壁紙",
 	[Key.settingsEffects]: "エフェクト",

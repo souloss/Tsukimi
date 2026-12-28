@@ -60,11 +60,12 @@ declare global {
 		toc?: SiteConfigTOC;
 		collapsible?: SiteConfigCollapsible;
 		wallpaperMode?: {
-			defaultMode?: "banner" | "fullscreen" | "none";
+			defaultMode?: "banner" | "fullscreen" | "overlay" | "none";
 		};
 	}
 
 	interface Window {
+		__tsukimiFullscreenWallpaperModeHandler?: () => void;
 		swup: Swup | undefined;
 		closeAnnouncement: () => void;
 		pagefind: {

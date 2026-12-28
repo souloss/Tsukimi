@@ -22,6 +22,7 @@ interface Props {
 	fit?: "cover" | "contain";
 	aspectRatio?: string;
 	quality?: number;
+	defer?: boolean;
 }
 
 import { url } from "../../../utils/url-utils";
@@ -42,6 +43,7 @@ const {
 	fit = "cover",
 	aspectRatio,
 	quality,
+	defer = false,
 } = Astro.props;
 const className = Astro.props.class;
 
@@ -178,14 +180,16 @@ const referrerPolicy = !isLocal && isBilibiliImage ? "no-referrer" : undefined;
 		) : isPublic && publicImage ? (
 			<picture class={imageWrapperClass}>
 				{publicAvifSrcSet && (
-					<source type="image/avif" srcset={publicAvifSrcSet} sizes={responsiveSizes} />
+					<source type="image/avif" srcset={!defer ? publicAvifSrcSet : undefined} data-srcset={defer ? publicAvifSrcSet : undefined} sizes={responsiveSizes} />
 				)}
 				{publicWebpSrcSet && (
-					<source type="image/webp" srcset={publicWebpSrcSet} sizes={responsiveSizes} />
+					<source type="image/webp" srcset={!defer ? publicWebpSrcSet : undefined} data-srcset={defer ? publicWebpSrcSet : undefined} sizes={responsiveSizes} />
 				)}
 				<img
-					src={url(publicImage.src)}
-					srcset={publicWebpSrcSet || undefined}
+					src={!defer ? url(publicImage.src) : undefined}
+					data-src={defer ? url(publicImage.src) : undefined}
+					srcset={!defer ? publicWebpSrcSet || undefined : undefined}
+					data-srcset={defer ? publicWebpSrcSet || undefined : undefined}
 					sizes={responsiveSizes}
 					alt={alt || ""}
 					class={imageClass}
